@@ -63,7 +63,7 @@ jobs:
 
       - name: Build and Push Image
         id: build
-        uses: MArpogaus/image-builder-action@23ecaddddb8ce6c07fc4e50b96c1eecae2006f36 # v1.8.1
+        uses: MArpogaus/image-builder-action@d32c59323a66d6e0ab444822f4da46e2cdf2cd17 # v2.0.0
         with:
           image-name: ${{ inputs.image-name }}
           containerfile: ${{ inputs.containerfile }}
