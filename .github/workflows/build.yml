@@ -73,6 +73,7 @@ jobs:
       context: ./containers
       platform: linux/amd64
       free-disk-space: false
+      latest-tag: false
       overwrite-ref-tag: ${{ matrix.tag }}${{ github.ref_name == 'dev' && '-dev' || '' }}
       build-args: |
         NEXTCLOUD_TAG=${{ matrix.tag }}
