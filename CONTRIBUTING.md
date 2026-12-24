@@ -11,7 +11,9 @@ later release on the same major adds a counter: `35.1`, `35.2`.
 
 ## Checks in this repository
 
-- Hooks: the basics, shellcheck, ansible-lint and commitizen.
+- `.github/workflows/build-image.yml` is a copy of the template in
+  `image-builder-action`, whose README has the reasons. `attest_actions.yml`
+  stays on its tag.
 - Ansible variables are `<role>_*`.
 - Renovate updates the container image tags in the role defaults, through the
   preset that `.github/renovate.json` extends.

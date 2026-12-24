@@ -14,11 +14,19 @@ on:
       context:
         type: string
         required: false
-        default: .   # as in the composite action, so a caller may omit it
+        default: .
       platform:
         type: string
         required: true
       slsa-verify-source:
+        type: string
+        required: false
+        default: ''
+      slsa-verify-branch:
+        type: string
+        required: false
+        default: ''
+      slsa-verify-workflow:
         type: string
         required: false
         default: ''
@@ -55,21 +63,21 @@ jobs:
     permissions:
       contents: read
       packages: write
-      # No id-token here: this job signs with --key env://, and only the
-      # provenance job below needs an OIDC token.
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
 
       - name: Build and Push Image
         id: build
-        uses: MArpogaus/image-builder-action@23ecaddddb8ce6c07fc4e50b96c1eecae2006f36 # v1.8.1
+        uses: MArpogaus/image-builder-action@108878f902a7e6143433c484929c5691b34c8616 # v2.1.0
         with:
           image-name: ${{ inputs.image-name }}
           containerfile: ${{ inputs.containerfile }}
           context: ${{ inputs.context }}
           platform: ${{ inputs.platform }}
           slsa-verify-source: ${{ inputs.slsa-verify-source }}
+          slsa-verify-branch: ${{ inputs.slsa-verify-branch }}
+          slsa-verify-workflow: ${{ inputs.slsa-verify-workflow }}
           cosign-public-key: ${{ inputs.cosign-public-key }}
           build-args: ${{ inputs.build-args }}
           free-disk-space: ${{ inputs.free-disk-space }}
@@ -82,14 +90,45 @@ jobs:
     if: github.event_name != 'pull_request'
     permissions:
       actions: read
+      contents: read
       id-token: write
-      packages: write
-    # The one exception to SHA pinning: the SLSA generator verifies its own
-    # invocation ref and refuses to run when called by digest.
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@v2.1.0
+    uses: slsa-framework/actions/.github/workflows/attest_actions.yml@v0.2.3
     with:
-      image: ${{ needs.build_and_push_image.outputs.FULL_IMAGE_REF }}
-      digest: ${{ needs.build_and_push_image.outputs.IMAGE_DIGEST }}
-      registry-username: ${{ github.actor }}
-    secrets:
-      registry-password: ${{ secrets.GITHUB_TOKEN }}
+      build-from-source: false
+      version: v0.1.2
+      watch-jobs: build_and_push_image
+      collect-artifacts: false
+      subjects: ${{ needs.build_and_push_image.outputs.IMAGE_DIGEST }}
+      artifact-name: slsa-provenance-${{ inputs.image-name }}${{ inputs.overwrite-ref-tag && format('-{0}', inputs.overwrite-ref-tag) || '' }}
+
+  push_provenance:
+    needs: [build_and_push_image, provenance]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - name: Install oras
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: 1.4.0
+
+      - name: Download provenance
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: slsa-provenance-${{ inputs.image-name }}${{ inputs.overwrite-ref-tag && format('-{0}', inputs.overwrite-ref-tag) || '' }}
+
+      - name: Attach provenance to the image
+        shell: bash
+        env:
+          FULL_IMAGE_REF: ${{ needs.build_and_push_image.outputs.FULL_IMAGE_REF }}
+          IMAGE_DIGEST: ${{ needs.build_and_push_image.outputs.IMAGE_DIGEST }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "${GH_TOKEN}" | oras login "${FULL_IMAGE_REF%%/*}" -u "${GITHUB_ACTOR}" --password-stdin
+          REPO="${FULL_IMAGE_REF%:*}"
+          PROVENANCE=$(oras attach --artifact-type application/vnd.in-toto.provenance+dsse \
+            --format go-template --template '{{.digest}}' \
+            "${REPO}@${IMAGE_DIGEST}" \
+            'provenance.intoto.json:application/vnd.dsse.envelope.v1+json')
+          oras tag "${REPO}@${PROVENANCE}" "${IMAGE_DIGEST/:/-}-provenance"

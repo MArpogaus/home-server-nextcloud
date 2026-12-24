@@ -9,7 +9,7 @@ echo "Waiting for the app recognize"
 until v="$(occ config:app:get recognize enabled 2>/dev/null)" && [ -n "$v" ] && [ "$v" != no ]; do sleep 30; done
 APP_DIR="$(occ app:getpath recognize)"
 
-if ! [ -x "$APP_DIR/bin/node" ] || ! find "$APP_DIR/models" -name '*.json' -print -quit 2>/dev/null | grep -q .; then
+if ! [ -x "$APP_DIR/bin/node" ] || [ -z "$(find "$APP_DIR/models" -name '*.json' -print -quit 2>/dev/null)" ]; then
 	occ recognize:download-models
 fi
 

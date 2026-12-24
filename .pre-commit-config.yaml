@@ -1,4 +1,5 @@
 ---
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
@@ -7,7 +8,6 @@ repos:
       - id: check-executables-have-shebangs
       - id: check-merge-conflict
       - id: check-shebang-scripts-are-executable
-        # A .j2 shebang belongs to the rendered file, not to the template.
         exclude: \.j2$
       - id: check-yaml
       - id: end-of-file-fixer
@@ -15,20 +15,32 @@ repos:
       - id: trailing-whitespace
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
+    rev: 8dc88d495a00d8777322d609d3bbeb32fe16bfda  # frozen: v0.12.0.1
     hooks:
       - id: shellcheck
 
-  # ansible-lint owns YAML style, so no YAML formatter runs beside it.
   - repo: https://github.com/ansible/ansible-lint
-    rev: fac2489f3e4ccffa83a40b839770abbf4ab52327  # frozen: v26.10.0
+    rev: b5609548ec49df35aabb89b6cb71de8f398cd195  # frozen: v26.11.1
     hooks:
       - id: ansible-lint
 
   - repo: https://github.com/commitizen-tools/commitizen
-    rev: 57217c394fff5064bedd48421fe4b6f5f73aad47  # frozen: v4.19.2
+    rev: e153e14bdac00edc46e390e4f99cbc6bbf808ef6  # frozen: v4.19.4
     hooks:
       - id: commitizen
         stages: [commit-msg]
       - id: commitizen-branch
         stages: [pre-push]
+
+  - repo: local
+    hooks:
+      - id: no-ai-attribution
+        name: commit messages carry no AI attribution
+        language: pygrep
+        entry: '(?i)^(co-authored-by|assisted-by):|^\W*generated (with|by)\b|🤖'
+        stages: [commit-msg]
+      - id: exact-tag-needs-digest
+        name: an image with an exact tag carries its digest
+        language: pygrep
+        entry: '_image: *"[^"@]*:v?[0-9]+\.[0-9]+\.[0-9]+[^"@]*"'
+        files: defaults/main\.yml$
