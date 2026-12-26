@@ -34,6 +34,9 @@ The service follows the configuration interface in
 | `nextcloud_service_php_upload_limit` | `15G` | PHP and pod nginx body limit; BunkerWeb has its own `MAX_CLIENT_SIZE` |
 | `nextcloud_service_db_dump_retention_days` | `30` | Dump age before pruning |
 | `nextcloud_service_apps` | `[admin_audit, notify_push, previewgenerator, recognize]` | Apps to install or enable; the file activity panels need `admin_audit`, the job containers the other three. An override replaces the list, so it must list them too |
+| `nextcloud_service_rueckschau` | `false` | Installs Rückschau, see below |
+| `nextcloud_service_rueckschau_version`, `_image` | see `defaults/main.yml` | The release of Rückschau and the engine image it works with. Change both together |
+| `nextcloud_service_rueckschau_memory`, `_cpu` | `2G`, `300%` | Limits of the nightly run |
 | `nextcloud_service_*_image` | see `defaults/main.yml` | The images |
 
 The config can change every key, including the URL. More trusted domains: set
@@ -74,6 +77,23 @@ reach it, the kernel kills the largest worker and its request answers 502.
   route in `appinfo/routes.php`, and a second line for the audit log's
   `token "…"`. `monitoring/alloy-drop.txt` drops Nextcloud's info line about a
   config key that an app's lexicon misses.
+
+## Rückschau
+
+[Rückschau](https://github.com/MArpogaus/rueckschau) shows the best photos of
+each user. The role copies the app, the nightly script and the units from its
+release. The timer `rueckschau-feed.timer` runs at 03:30.
+
+1. Add `memories` and `photos` to `nextcloud_service_apps`.
+2. Put the model `w600k_r50.onnx` into `data/photosieve` of the service home,
+   as `docs/install.md` of Rückschau says. Its license allows only
+   non-commercial use, so the role does not bring it.
+3. Set `nextcloud_service_rueckschau` to `true` and deploy.
+4. Each user turns Rückschau on in the personal settings.
+
+Recognize can take its faces from the same engine. `docs/install.md` of
+Rückschau says when. Then set `taskprocessing.enabled: "true"` under
+`apps.recognize` in `nextcloud_service_config`, so a deploy keeps the setting.
 
 ## Custom image
 

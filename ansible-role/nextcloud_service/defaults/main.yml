@@ -26,3 +26,9 @@ nextcloud_service_config: {}
 nextcloud_service_memory: {}
 nextcloud_service_cpu: {}
 nextcloud_service_preview_schedule: "*/10 * * * *"
+
+nextcloud_service_rueckschau: false
+nextcloud_service_rueckschau_version: dev
+nextcloud_service_rueckschau_image: "ghcr.io/marpogaus/photosieve:dev"
+nextcloud_service_rueckschau_memory: 2G
+nextcloud_service_rueckschau_cpu: 300%

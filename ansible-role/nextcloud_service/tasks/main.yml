@@ -88,3 +88,7 @@
         scope: user
         state: started
       loop: [nextcloud-push.service, nextcloud-preview.service, nextcloud-recognize.service]
+
+- name: Install Rückschau
+  ansible.builtin.include_tasks: rueckschau.yml
+  when: nextcloud_service_rueckschau
