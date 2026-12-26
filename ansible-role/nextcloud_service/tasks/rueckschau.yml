@@ -1,27 +1,28 @@
 ---
+- name: Look for the model of the faces
+  ansible.builtin.stat:
+    path: "{{ nextcloud_service_rueckschau_engine }}/w600k_r50.onnx"
+  register: nextcloud_service_rueckschau_model
+
+- name: Assert that the model of the faces is there
+  ansible.builtin.assert:
+    that: nextcloud_service_rueckschau_model.stat.exists
+    fail_msg: >-
+      {{ nextcloud_service_rueckschau_engine }}/w600k_r50.onnx is missing.
+      home-server-nextcloud/README.md, "Rückschau".
+    quiet: true
+
+- name: Fetch the release of Rückschau
+  ansible.builtin.git:
+    repo: https://github.com/MArpogaus/rueckschau
+    dest: "{{ nextcloud_service_rueckschau_source }}"
+    version: "{{ nextcloud_service_rueckschau_version }}"
+    umask: "0022"
+
 - name: Install the app and the engine as the service user
   become: true
   become_user: "{{ service_name }}"
   block:
-    - name: Look for the model of the faces
-      ansible.builtin.stat:
-        path: "{{ nextcloud_service_rueckschau_engine }}/w600k_r50.onnx"
-      register: nextcloud_service_rueckschau_model
-
-    - name: Assert that the model of the faces is there
-      ansible.builtin.assert:
-        that: nextcloud_service_rueckschau_model.stat.exists
-        fail_msg: >-
-          {{ nextcloud_service_rueckschau_engine }}/w600k_r50.onnx is missing.
-          home-server-nextcloud/README.md, "Rückschau".
-        quiet: true
-
-    - name: Fetch the release of Rückschau
-      ansible.builtin.git:
-        repo: https://github.com/MArpogaus/rueckschau
-        dest: "{{ nextcloud_service_rueckschau_source }}"
-        version: "{{ nextcloud_service_rueckschau_version }}"
-
     - name: Pull the engine image
       containers.podman.podman_image:
         name: "{{ nextcloud_service_rueckschau_image }}"
@@ -56,11 +57,11 @@
       register: nextcloud_service_rueckschau_copy
       changed_when: nextcloud_service_rueckschau_copy.stdout | length > 0
 
-    - name: Upgrade the app  # noqa: no-handler
+    - name: Upgrade the app
       ansible.builtin.command:
         cmd: "{{ nextcloud_service_occ }} upgrade"
-      when: nextcloud_service_rueckschau_copy is changed
-      changed_when: true
+      register: nextcloud_service_rueckschau_upgrade
+      changed_when: "'No upgrade required' not in nextcloud_service_rueckschau_upgrade.stdout"
 
     - name: Enable the app
       ansible.builtin.command:

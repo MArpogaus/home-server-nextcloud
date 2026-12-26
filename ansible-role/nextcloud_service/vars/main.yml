@@ -69,7 +69,7 @@ quadlet_service_db_dump:
   user: nextcloud
   retention_days: "{{ nextcloud_service_db_dump_retention_days }}"
 
-nextcloud_service_rueckschau_source: "{{ service_home }}/rueckschau"
+nextcloud_service_rueckschau_source: /var/lib/rueckschau
 nextcloud_service_rueckschau_engine: "{{ service_home }}/data/photosieve"
 nextcloud_service_occ: podman exec -i -u www-data nextcloud-app php /var/www/html/occ
 nextcloud_service_config_merged: "{{ nextcloud_service_config_defaults | combine(nextcloud_service_config, recursive=true) }}"

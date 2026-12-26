@@ -84,9 +84,11 @@ reach it, the kernel kills the largest worker and its request answers 502.
 each user. The role copies the app, the nightly script and the units from its
 release. The timer `rueckschau-feed.timer` runs at 03:30.
 
-1. Add `memories` and `photos` to `nextcloud_service_apps`.
-2. Put the model `w600k_r50.onnx` into `data/photosieve` of the service home,
-   as `docs/install.md` of Rückschau says. Its license allows only
+1. Add `memories` and `photos` to `nextcloud_service_apps`. Index the photos
+   with `occ memories:index`.
+2. Create the folder `data/photosieve` in the service home, owned by the
+   service user. Put the model `w600k_r50.onnx` into it, as `docs/install.md`
+   of Rückschau says. Its license allows only
    non-commercial use, so the role does not bring it.
 3. Set `nextcloud_service_rueckschau` to `true` and deploy.
 4. Each user turns Rückschau on in the personal settings.
@@ -94,6 +96,10 @@ release. The timer `rueckschau-feed.timer` runs at 03:30.
 Recognize can take its faces from the same engine. `docs/install.md` of
 Rückschau says when. Then set `taskprocessing.enabled: "true"` under
 `apps.recognize` in `nextcloud_service_config`, so a deploy keeps the setting.
+Restart `nextcloud-recognize.service` after a change of this setting.
+
+A deploy replaces `config.yaml` in `data/photosieve`. The value `false` stops the
+updates only. To turn Rückschau off, disable `rueckschau-feed.timer` and the app.
 
 ## Custom image
 
