@@ -52,7 +52,7 @@
     - name: Copy the app into custom_apps
       ansible.builtin.command:  # noqa: command-instead-of-module
         cmd: >-
-          podman unshare rsync --recursive --checksum --delete --itemize-changes --chown=33:33 --chmod=D0755,F0644
+          podman unshare rsync --recursive --perms --checksum --delete --itemize-changes --chown=33:33 --chmod=D0755,F0644
           {{ nextcloud_service_rueckschau_source }}/app/rueckschau/ {{ service_home }}/data/custom_apps/rueckschau/
       register: nextcloud_service_rueckschau_copy
       changed_when: nextcloud_service_rueckschau_copy.stdout | length > 0

@@ -87,7 +87,7 @@ release. The timer `rueckschau-feed.timer` runs at 03:30.
 1. Add `memories` and `photos` to `nextcloud_service_apps`. Index the photos
    with `occ memories:index`.
 2. Create the folder `data/photosieve` in the service home, owned by the
-   service user. Put the model `w600k_r50.onnx` into it, as `docs/install.md`
+   service user. Put the model `w600k_r50.onnx` into it with mode 0644, as `docs/install.md`
    of Rückschau says. Its license allows only
    non-commercial use, so the role does not bring it.
 3. Set `nextcloud_service_rueckschau` to `true` and deploy.
@@ -98,7 +98,7 @@ Rückschau says when. Then set `taskprocessing.enabled: "true"` under
 `apps.recognize` in `nextcloud_service_config`, so a deploy keeps the setting.
 Restart `nextcloud-recognize.service` after a change of this setting.
 
-A deploy replaces `config.yaml` in `data/photosieve`. The value `false` stops the
+A deploy replaces `config.yaml` in `data/photosieve` and `/etc/rueckschau.env`. The value `false` stops the
 updates only. To turn Rückschau off, disable `rueckschau-feed.timer` and the app.
 
 ## Custom image
